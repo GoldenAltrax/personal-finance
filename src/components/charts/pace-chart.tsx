@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import type { Currency } from "@/db/enums";
 import type { PacePoint } from "@/lib/dashboard/dashboard";
 import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { AXIS_TICK, Legend, TooltipCard } from "./chart-parts";
 
 const SPENT = "var(--series-expense)";
@@ -14,23 +15,27 @@ export function PaceChart({
   data,
   currency,
   monthLabel,
+  fill = false,
 }: {
   data: PacePoint[];
   currency: Currency;
   monthLabel: string;
+  /** Grow to fill the card's height (when it sits next to a taller card). */
+  fill?: boolean;
 }) {
   const money = (v: number) => formatMoney(Math.round(v), currency, { whole: true });
   const hasBudget = data.some((d) => d.budget !== null);
   return (
-    <figure className="grid gap-3">
+    <figure className={cn("grid gap-3", fill && "flex flex-1 flex-col")}>
       <Legend
         items={[
           { label: "Spent so far", color: SPENT, shape: "line" },
           ...(hasBudget ? [{ label: "Budget pace", color: PACE, shape: "line" as const, dashed: true }] : []),
         ]}
       />
-      <div className="h-48 w-full" aria-hidden>
-        <ResponsiveContainer>
+      {/* Absolutely positioned so the chart can follow a height set by the layout. */}
+      <div className={cn("relative w-full", fill ? "min-h-48 flex-1" : "h-48")} aria-hidden>
+        <ResponsiveContainer className="absolute inset-0">
           <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis

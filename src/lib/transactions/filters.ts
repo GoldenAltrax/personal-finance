@@ -1,42 +1,54 @@
-/** Transaction list filters, parsed from and written back to the URL. Safe to import in client components. */
-import { z } from "zod";
-import { TXN_KINDS } from "@/db/enums";
+/**
+ * Transaction list filters, parsed from and written back to the URL. Imported by the
+ * filter bar in the browser, so it's deliberately free of zod (which would add ~30 KB).
+ */
+import { TXN_KINDS, type TxnKind } from "@/db/enums";
 import { isYm } from "@/lib/dates";
 
 const SEARCH_MAX = 100;
+const PAGE_MAX = 1_000_000;
 
-/** Filters from the URL. Anything malformed is ignored rather than erroring. */
-const filtersSchema = z.object({
-  month: z
-    .string()
-    .refine((v) => v === "all" || isYm(v))
-    .optional()
-    .catch(undefined),
-  q: z.string().trim().max(SEARCH_MAX).optional().catch(undefined),
-  kind: z.enum(TXN_KINDS).optional().catch(undefined),
-  category: z.coerce.number().int().positive().optional().catch(undefined),
-  method: z
-    .union([z.literal("none"), z.coerce.number().int().positive()])
-    .optional()
-    .catch(undefined),
-  tag: z.coerce.number().int().positive().optional().catch(undefined),
-  page: z.coerce.number().int().min(1).max(1_000_000).optional().catch(undefined),
-});
-
-export type TransactionFilters = Omit<z.output<typeof filtersSchema>, "month" | "page"> & {
+export interface TransactionFilters {
   /** "YYYY-MM", or "all" for every month. */
   month: string;
+  q?: string;
+  kind?: TxnKind;
+  category?: number;
+  /** A payment method id, or "none" for transactions without one. */
+  method?: number | "none";
+  tag?: number;
   page: number;
-};
+}
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
+/** A positive whole number, or undefined. */
+function positiveInt(v: string | undefined, max = Number.MAX_SAFE_INTEGER): number | undefined {
+  if (!v || !/^\d{1,16}$/.test(v.trim())) return undefined;
+  const n = Number(v);
+  return n >= 1 && n <= max ? n : undefined;
+}
+
+/** Filters from the URL. Anything malformed is ignored rather than erroring. */
 export function parseFilters(params: SearchParams, currentYm: string): TransactionFilters {
-  const first = Object.fromEntries(
-    Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v === "" ? undefined : v]),
-  );
-  const parsed = filtersSchema.parse(first);
-  return { ...parsed, q: parsed.q || undefined, month: parsed.month ?? currentYm, page: parsed.page ?? 1 };
+  const get = (k: string) => {
+    const v = params[k];
+    const first = Array.isArray(v) ? v[0] : v;
+    return first === "" ? undefined : first;
+  };
+  const month = get("month");
+  const q = get("q")?.trim();
+  const kind = get("kind");
+  const method = get("method");
+  return {
+    month: month && (month === "all" || isYm(month)) ? month : currentYm,
+    q: q && q.length <= SEARCH_MAX ? q : undefined,
+    kind: (TXN_KINDS as readonly string[]).includes(kind ?? "") ? (kind as TxnKind) : undefined,
+    category: positiveInt(get("category")),
+    method: method === "none" ? "none" : positiveInt(method),
+    tag: positiveInt(get("tag")),
+    page: positiveInt(get("page"), PAGE_MAX) ?? 1,
+  };
 }
 
 /** Filters back to a query string, dropping defaults. */

@@ -92,57 +92,64 @@ export function FilterBar({
           className="pl-8"
         />
       </div>
-      <NativeSelect
-        name="kind"
-        aria-label="Type"
-        value={filters.kind ?? ""}
-        onChange={(e) => navigate({ kind: (e.target.value || undefined) as TransactionFilters["kind"] })}
-      >
-        <option value="">All types</option>
-        <option value="expense">Expenses</option>
-        <option value="income">Income</option>
-      </NativeSelect>
-      <NativeSelect
-        name="category"
-        aria-label="Category"
-        value={filters.category ?? ""}
-        onChange={(e) => navigate({ category: Number(e.target.value) || undefined })}
-      >
-        <option value="">All categories</option>
-        <CategoryGroup label="Expenses" items={expense} />
-        <CategoryGroup label="Income" items={income} />
-      </NativeSelect>
-      <NativeSelect
-        name="method"
-        aria-label="Payment method"
-        value={filters.method ?? ""}
-        onChange={(e) =>
-          navigate({
-            method: e.target.value === "none" ? "none" : Number(e.target.value) || undefined,
-          })
-        }
-      >
-        <option value="">All methods</option>
-        <option value="none">No method</option>
-        {options.paymentMethods.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name}
-          </option>
-        ))}
-      </NativeSelect>
-      <NativeSelect
-        name="tag"
-        aria-label="Tag"
-        value={filters.tag ?? ""}
-        onChange={(e) => navigate({ tag: Number(e.target.value) || undefined })}
-      >
-        <option value="">All tags</option>
-        {options.tags.map((t) => (
-          <option key={t.id} value={t.id}>
-            #{t.name}
-          </option>
-        ))}
-      </NativeSelect>
+      {/* One swipeable row on phones; separate grid cells from lg up. */}
+      <div className="col-span-2 -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:contents">
+        <NativeSelect
+          className={SELECT}
+          name="kind"
+          aria-label="Type"
+          value={filters.kind ?? ""}
+          onChange={(e) => navigate({ kind: (e.target.value || undefined) as TransactionFilters["kind"] })}
+        >
+          <option value="">All types</option>
+          <option value="expense">Expenses</option>
+          <option value="income">Income</option>
+        </NativeSelect>
+        <NativeSelect
+          className={SELECT}
+          name="category"
+          aria-label="Category"
+          value={filters.category ?? ""}
+          onChange={(e) => navigate({ category: Number(e.target.value) || undefined })}
+        >
+          <option value="">All categories</option>
+          <CategoryGroup label="Expenses" items={expense} />
+          <CategoryGroup label="Income" items={income} />
+        </NativeSelect>
+        <NativeSelect
+          className={SELECT}
+          name="method"
+          aria-label="Payment method"
+          value={filters.method ?? ""}
+          onChange={(e) =>
+            navigate({
+              method: e.target.value === "none" ? "none" : Number(e.target.value) || undefined,
+            })
+          }
+        >
+          <option value="">All methods</option>
+          <option value="none">No method</option>
+          {options.paymentMethods.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect
+          className={SELECT}
+          name="tag"
+          aria-label="Tag"
+          value={filters.tag ?? ""}
+          onChange={(e) => navigate({ tag: Number(e.target.value) || undefined })}
+        >
+          <option value="">All tags</option>
+          {options.tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              #{t.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
       {/* Out of flow, so it doesn't take a grid cell. Lets Enter apply filters without JavaScript. */}
       <button type="submit" className="sr-only">
         Apply filters
@@ -159,6 +166,9 @@ export function FilterBar({
     </form>
   );
 }
+
+/** Fixed width while the selects scroll sideways on phones; grid cells from lg up. */
+const SELECT = "w-40 shrink-0 lg:w-auto";
 
 function CategoryGroup({ label, items }: { label: string; items: TxnOptions["categories"] }) {
   return items.length ? (

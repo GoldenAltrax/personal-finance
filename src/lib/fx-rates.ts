@@ -16,7 +16,8 @@ import type { Db } from "@/db/client";
 import { fxRates } from "@/db/schema";
 import { daysBetween, isIsoDate, todayIso } from "./dates";
 import { UserError, parseInput } from "./errors";
-import { fetchUsdInrRate, parseRate, type RatePoint } from "./fx";
+import { parseRate, type RatePoint } from "./fx";
+import { fetchUsdInrRate } from "./fx-api";
 
 export type StoredRate = typeof fxRates.$inferSelect;
 

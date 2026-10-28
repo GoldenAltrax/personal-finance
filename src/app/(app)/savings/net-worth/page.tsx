@@ -119,7 +119,7 @@ export default async function NetWorthPage({ searchParams }: PageProps<"/savings
   ) : null;
 
   return (
-    <main className="mx-auto w-full max-w-4xl p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-5xl p-4 sm:p-6">
       <PageHeader
         title="Net worth"
         description="What you own minus what you owe. Update balances whenever you like; each month uses the latest you've entered."

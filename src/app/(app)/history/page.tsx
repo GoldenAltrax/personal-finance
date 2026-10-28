@@ -85,7 +85,7 @@ function MonthTile({ m, cur, base }: { m: MonthSummary; cur: Currency; base: Cur
               <BudgetBar ratio={budgetTotal > 0 ? budgetSpent / budgetTotal : null} state={m.budgetState} />
               <p className="text-xs text-muted-foreground tabular-nums">
                 <span className={STATE_TEXT[m.budgetState]}>
-                  {m.budgetState === "over" ? "Over budget" : "Within budget"}
+                  {{ ok: "Within budget", warn: "Close to budget", over: "Over budget" }[m.budgetState]}
                 </span>{" "}
                 · {formatMoney(budgetSpent, bc, { whole: true })} of{" "}
                 {formatMoney(budgetTotal, bc, { whole: true })}

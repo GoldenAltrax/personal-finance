@@ -12,7 +12,7 @@
  * a month that locked while the server was down; marking a reminder paid is a
  * normal edit and respects the month lock.
  */
-import { and, asc, desc, eq, lte, max } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, lte, max } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
 import { CURRENCIES, TXN_KINDS, categories, paymentMethods, recurringRules, transactions } from "@/db/schema";
@@ -306,6 +306,16 @@ export interface RuleView extends RecurringRule {
 }
 
 export function listRules(db: Db): RuleView[] {
+  // Last posted date per rule in one grouped query (not one query per rule).
+  const lastPosted = new Map(
+    db
+      .select({ ruleId: transactions.recurringRuleId, last: max(transactions.date) })
+      .from(transactions)
+      .where(isNotNull(transactions.recurringRuleId))
+      .groupBy(transactions.recurringRuleId)
+      .all()
+      .map((r) => [r.ruleId, r.last]),
+  );
   const rows = db
     .select({ rule: recurringRules, category: categories, method: paymentMethods.name })
     .from(recurringRules)
@@ -317,7 +327,7 @@ export function listRules(db: Db): RuleView[] {
     ...rule,
     category: { name: category.name, color: category.color, icon: category.icon },
     paymentMethod: method,
-    lastPosted: lastPostedDate(db, rule.id),
+    lastPosted: lastPosted.get(rule.id) ?? null,
   }));
 }
 

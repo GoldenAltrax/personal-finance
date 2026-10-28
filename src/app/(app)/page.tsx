@@ -92,7 +92,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <main className="mx-auto w-full max-w-6xl p-4 sm:p-6">
       <PageHeader
         title="Dashboard"
-        description={monthLabel}
         actions={
           <>
             <CurrencyToggle cur={cur} hrefFor={(c) => href(ym, c)} />
@@ -228,8 +227,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               <CardTitle>Income vs spending</CardTitle>
               <CardDescription>Last 12 months</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-1 flex-col">
               <TrendChart
+                fill
                 currency={cur}
                 data={d.trend.map((m) => ({
                   label: shortMonth(m.ym),
@@ -278,8 +278,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                   : "Cumulative spending this month"}
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <PaceChart data={d.pace} currency={cur} monthLabel={monthLabel} />
+            <CardContent className="flex flex-1 flex-col">
+              <PaceChart fill data={d.pace} currency={cur} monthLabel={monthLabel} />
             </CardContent>
           </Card>
 
@@ -322,7 +322,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           </Card>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <Card>
             <CardHeader>
               <CardTitle>Change from {formatYm(prevYm(ym))}</CardTitle>

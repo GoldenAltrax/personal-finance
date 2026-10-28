@@ -6,7 +6,7 @@ import { formId } from "@/lib/action-state";
 import { requireSession } from "@/lib/auth/dal";
 import { UserError } from "@/lib/errors";
 import { env } from "@/lib/env";
-import { fetchUsdInrRange } from "@/lib/fx";
+import { fetchUsdInrRange } from "@/lib/fx-api";
 import {
   commitImport,
   deleteMapping,

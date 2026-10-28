@@ -49,5 +49,8 @@ export function openDatabase(
   if (beforeMigrate && hasPendingMigrations(sqlite, migrationsDir)) beforeMigrate(sqlite);
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: migrationsDir });
+  // Keep the query planner's statistics fresh (SQLite's advice for long-lived connections;
+  // the scheduler repeats it hourly). Cheap: it only analyses tables that need it.
+  sqlite.pragma("optimize = 0x10002");
   return db;
 }

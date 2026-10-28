@@ -1,10 +1,30 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis, LogOut, Wallet, type LucideIcon } from "lucide-react";
 import { logoutAction } from "@/app/actions/session";
+import { cn } from "@/lib/utils";
 import { MORE_NAV, NAV } from "./nav-items";
+
+/**
+ * A dot that pulses on the clicked link until the next page arrives, so a slow connection
+ * still gets instant feedback. Always rendered at a fixed size (only its opacity changes),
+ * so nothing shifts.
+ */
+function PendingDot({ className }: { className?: string }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "size-1.5 rounded-full bg-primary opacity-0 transition-opacity",
+        pending && "opacity-100 motion-safe:animate-pulse",
+        className,
+      )}
+    />
+  );
+}
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -29,6 +49,7 @@ export function SideNav() {
           >
             <Icon className="size-4" aria-hidden />
             {label}
+            <PendingDot className="ml-auto" />
           </Link>
         ))}
       </nav>
@@ -53,10 +74,11 @@ export function BottomNav() {
       key={href}
       href={href}
       aria-current={active ? "page" : undefined}
-      className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7rem] text-muted-foreground aria-[current=page]:text-foreground"
+      className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7rem] text-muted-foreground aria-[current=page]:text-foreground"
     >
       <Icon className="size-5" aria-hidden />
       {label}
+      <PendingDot className="absolute top-1.5 left-1/2 translate-x-3" />
     </Link>
   );
   const inMore = pathname === "/more" || MORE_NAV.some((n) => isActive(pathname, n.href));

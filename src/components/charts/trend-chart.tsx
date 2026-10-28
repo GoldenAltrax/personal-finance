@@ -3,6 +3,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Currency } from "@/db/enums";
 import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { AXIS_TICK, Legend, TooltipCard } from "./chart-parts";
 
 export interface TrendPoint {
@@ -18,18 +19,28 @@ const INCOME = "var(--series-income)";
 const EXPENSE = "var(--series-expense)";
 
 /** Income vs spending per month: grouped columns on one money axis. */
-export function TrendChart({ data, currency }: { data: TrendPoint[]; currency: Currency }) {
+export function TrendChart({
+  data,
+  currency,
+  fill = false,
+}: {
+  data: TrendPoint[];
+  currency: Currency;
+  /** Grow to fill the card's height (when it sits next to a taller card). */
+  fill?: boolean;
+}) {
   const money = (v: number) => formatMoney(Math.round(v), currency, { whole: true });
   return (
-    <figure className="grid gap-3">
+    <figure className={cn("grid gap-3", fill && "flex flex-1 flex-col")}>
       <Legend
         items={[
           { label: "Income", color: INCOME },
           { label: "Spent", color: EXPENSE },
         ]}
       />
-      <div className="h-56 w-full" aria-hidden>
-        <ResponsiveContainer>
+      {/* Absolutely positioned so the chart can follow a height set by the layout. */}
+      <div className={cn("relative w-full", fill ? "min-h-56 flex-1" : "h-56")} aria-hidden>
+        <ResponsiveContainer className="absolute inset-0">
           <BarChart
             data={data}
             barGap={2}

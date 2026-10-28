@@ -50,7 +50,7 @@ export default async function YearSummaryPage({ params, searchParams }: PageProp
   const hasData = s.months.some((m) => m.count > 0);
 
   return (
-    <main className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-6xl p-4 sm:p-6">
       <PageHeader
         title={`${year} in review`}
         description={partial ? `January to ${LONG.format(monthDate(year, s.covered))} so far` : undefined}

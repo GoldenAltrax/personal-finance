@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchUsdInrRange, fetchUsdInrRate, formatRate, parseRate, rateForDate } from "./fx";
+import { fetchUsdInrRange, fetchUsdInrRate } from "./fx-api";
+import { formatRate, parseRate, rateForDate } from "./fx";
 
 describe("parseRate / formatRate", () => {
   it.each([

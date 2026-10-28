@@ -54,6 +54,11 @@ export function startScheduler(): void {
   const tick = () => {
     void runRecurringJob();
     void runBackupJob();
+    try {
+      getDb().$client.pragma("optimize");
+    } catch (err) {
+      console.error("[db] optimize failed:", err);
+    }
   };
   tick();
   setInterval(tick, HOUR).unref();
