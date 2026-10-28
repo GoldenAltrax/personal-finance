@@ -1,0 +1,1 @@
+ALTER TABLE `recurring_rules` ADD `auto_post` integer DEFAULT true NOT NULL;

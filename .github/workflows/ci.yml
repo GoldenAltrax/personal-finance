@@ -1,0 +1,77 @@
+# Runs on every push and pull request. Nothing here needs secrets.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npm run check
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # The runner already has Google Chrome, which the tests use.
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t finance:ci .
+      - name: Start the container the way docker-compose.yml does
+        run: |
+          docker run -d --name finance \
+            --read-only --tmpfs /tmp --tmpfs /app/.next/cache \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            -v finance-data:/data -v finance-backups:/backups \
+            -e APP_ORIGIN=http://localhost:3000 -e TZ=Asia/Kolkata -e FX_AUTO_FETCH=false \
+            finance:ci
+      - name: Wait until healthy
+        run: |
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' finance)
+            echo "health: $status"
+            [ "$status" = healthy ] && exit 0
+            sleep 3
+          done
+          docker logs finance
+          exit 1
+      - name: Time zone, create-user script and migrations work inside the image
+        run: |
+          docker exec finance node -e "process.exit(new Date().getTimezoneOffset() === -330 ? 0 : 1)"
+          docker exec finance node scripts/create-user.cjs --unlock
+          docker exec finance node -e "const db = require('better-sqlite3')('/data/finance.db', { readonly: true }); console.log(db.prepare('select count(*) n from __drizzle_migrations').get())"
+      - if: always()
+        run: docker logs finance

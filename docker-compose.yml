@@ -1,0 +1,40 @@
+# Home-server deployment: the app is reachable ONLY through Cloudflare Tunnel.
+# No ports are published to the host network.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/finance.db
+      BACKUP_DIR: /backups
+      TRUST_CLOUDFLARE: "true"
+      # "Today" (month locks, recurring dates, backup names) follows this time zone.
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks: [internal]
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [internal]
+
+networks:
+  internal: {}
