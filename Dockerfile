@@ -4,10 +4,14 @@ FROM node:24-bookworm-slim AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# --- deps (better-sqlite3 ships prebuilt N-API binaries, so no compiler toolchain needed)
+# --- deps
+# better-sqlite3 ships a prebuilt Linux binary inside the package, but some npm versions still try
+# to compile it with node-gyp (which needs Python and a compiler the slim image doesn't have).
+# No runtime dependency needs an install script (only build tools like esbuild have one, and they
+# work without it), so skip them all.
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 # --- build
 FROM base AS build

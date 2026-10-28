@@ -13,8 +13,8 @@ jobs:
     name: Typecheck, lint, unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -27,8 +27,8 @@ jobs:
     name: Browser tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -48,7 +48,7 @@ jobs:
     name: Docker image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t finance:ci .
       - name: Start the container the way docker-compose.yml does
         run: |
@@ -73,5 +73,6 @@ jobs:
           docker exec finance node -e "process.exit(new Date().getTimezoneOffset() === -330 ? 0 : 1)"
           docker exec finance node scripts/create-user.cjs --unlock
           docker exec finance node -e "const db = require('better-sqlite3')('/data/finance.db', { readonly: true }); console.log(db.prepare('select count(*) n from __drizzle_migrations').get())"
+      # Only useful if the container started; don't add a second, misleading failure if the build failed.
       - if: always()
-        run: docker logs finance
+        run: docker logs finance 2>&1 || echo "The container never started."
