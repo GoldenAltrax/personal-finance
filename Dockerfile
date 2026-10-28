@@ -31,7 +31,8 @@ RUN groupadd --system --gid 1001 app && useradd --system --uid 1001 --gid app ap
 # The app's own files belong to root, so the app user can read but never change them.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
+# No public/ folder: the app has no static files of its own (git doesn't keep the empty folder).
+# Add `COPY --from=build /app/public ./public` here if that changes.
 # SQL migrations, applied automatically when the app opens the database.
 COPY --from=build /app/drizzle ./drizzle
 # create-user, bundled to plain JS (the image has no TypeScript runner):

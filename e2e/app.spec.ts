@@ -21,6 +21,19 @@ async function signedIn(page: Page) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
+/**
+ * Press N to open the add dialog. Right after a page load the shortcut may not be wired up yet
+ * (the page is still hydrating), so keep trying; a press while the dialog is open is ignored.
+ */
+async function openAddDialog(page: Page) {
+  const heading = page.getByRole("dialog").getByRole("heading", { name: "Add transaction" });
+  await expect(async () => {
+    await page.keyboard.press("n");
+    await expect(heading).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  return page.getByRole("dialog");
+}
+
 /** An alert with this text (Next.js keeps an empty role="alert" route announcer on every page). */
 const alertWith = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
 
@@ -64,9 +77,7 @@ test("a wrong password is refused, the right one signs in and trusts the device"
 test("adding a transaction from the keyboard", async ({ page }) => {
   await signedIn(page);
   await page.goto("/transactions");
-  await page.keyboard.press("n");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Add transaction" })).toBeVisible();
+  const dialog = await openAddDialog(page);
   await dialog.getByLabel("Amount").fill("249.50");
   await dialog.getByLabel("Category").selectOption({ index: 1 });
   await dialog.getByLabel("Note").fill("E2E coffee");
@@ -79,8 +90,7 @@ test("adding a transaction from the keyboard", async ({ page }) => {
 test("a failed submit keeps the chosen type and category (form-reset regression)", async ({ page }) => {
   await signedIn(page);
   await page.goto("/transactions");
-  await page.keyboard.press("n");
-  const dialog = page.getByRole("dialog");
+  const dialog = await openAddDialog(page);
   await dialog.getByText("income", { exact: true }).click();
   const category = dialog.getByLabel("Category");
   await category.selectOption({ index: 1 });
