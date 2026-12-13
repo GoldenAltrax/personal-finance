@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/test/db";
 import type { AppDatabase } from "@/db/client";
 import { budgets, categories, fxRates, transactions } from "@/db/schema";
@@ -51,7 +51,11 @@ describe("with data", () => {
   const budget = (ym: string, categoryId: number, amountMinor: number) =>
     db.insert(budgets).values({ ym, categoryId, amountMinor, currency: "INR" }).run();
 
+  // Month locks follow the real clock, so hold it at `today` or these tests expire when the month ends.
+  afterEach(() => void vi.useRealTimers());
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${today}T12:00:00Z`) });
     db = createTestDb();
     food = db
       .insert(categories)

@@ -52,3 +52,6 @@ next-env.d.ts
 *.db-shm
 *.sqlite
 /dist/
+
+# written by next dev
+/AGENTS.md
